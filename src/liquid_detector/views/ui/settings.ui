@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="utf-8"?>
+<interface version="1.1">
+  <object class="tk.Toplevel" id="settingswindow">
+    <property name="title">设置 - 液体检测软件</property>
+    <property name="geometry">700x700</property>
+    <property name="resizable">none</property>
+    <child>
+      <object class="ttk.Frame" id="settings_bg">
+        <property name="style">App.TFrame</property>
+        <layout manager="pack">
+          <property name="fill">both</property>
+          <property name="expand">true</property>
+        </layout>
+        <child>
+          <object class="ttk.Frame" id="settings_card">
+            <property name="style">Card.TFrame</property>
+            <property name="padding">24</property>
+            <layout manager="pack">
+              <property name="fill">both</property>
+              <property name="expand">true</property>
+              <property name="padx">18</property>
+              <property name="pady">18</property>
+            </layout>
+            <child>
+              <object class="ttk.Label" id="settings_title_label">
+                <property name="style">DialogTitle.TLabel</property>
+                <property name="text">系统设置</property>
+                <property name="anchor">w</property>
+                <layout manager="grid">
+                  <property name="row">0</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">2</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="settings_hint_label">
+                <property name="style">Hint.TLabel</property>
+                <property name="text">保存后从下一次“开始检测”起生效；检测进行中不能修改设置。</property>
+                <property name="anchor">w</property>
+                <layout manager="grid">
+                  <property name="row">1</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">6</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="source_section_label">
+                <property name="style">SectionTitle.TLabel</property>
+                <property name="text">图像源</property>
+                <layout manager="grid">
+                  <property name="row">2</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="source_type_label">
+                <property name="style">FieldLabel.TLabel</property>
+                <property name="text">图像源类型</property>
+                <layout manager="grid">
+                  <property name="row">3</property>
+                  <property name="column">0</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Combobox" id="source_combo">
+                <property name="width">22</property>
+                <property name="state">readonly</property>
+                <layout manager="grid">
+                  <property name="row">3</property>
+                  <property name="column">1</property>
+                  <property name="sticky">w</property>
+                  <property name="padx">10</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="folder_label">
+                <property name="style">FieldLabel.TLabel</property>
+                <property name="text">本地文件夹路径</property>
+                <layout manager="grid">
+                  <property name="row">4</property>
+                  <property name="column">0</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Entry" id="folder_entry">
+                <layout manager="grid">
+                  <property name="row">4</property>
+                  <property name="column">1</property>
+                  <property name="sticky">ew</property>
+                  <property name="padx">10</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Button" id="browse_button">
+                <property name="text">浏览…</property>
+                <property name="command">{"value": "on_browse_click", "cbtype": "simple"}</property>
+                <layout manager="grid">
+                  <property name="row">4</property>
+                  <property name="column">2</property>
+                  <property name="sticky">e</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="source_hint_label">
+                <property name="style">Hint.TLabel</property>
+                <property name="text">提示：模拟工业相机用于开发演示；真实海康 MV-CS016-10GC 适配器待硬件接入。</property>
+                <property name="anchor">w</property>
+                <layout manager="grid">
+                  <property name="row">5</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">2</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Separator" id="settings_separator">
+                <layout manager="grid">
+                  <property name="row">6</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">ew</property>
+                  <property name="pady">10</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="algorithm_section_label">
+                <property name="style">SectionTitle.TLabel</property>
+                <property name="text">算法服务</property>
+                <layout manager="grid">
+                  <property name="row">7</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">2</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="algorithm_mode_label">
+                <property name="style">FieldLabel.TLabel</property>
+                <property name="text">运行模式</property>
+                <layout manager="grid">
+                  <property name="row">8</property>
+                  <property name="column">0</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Combobox" id="algorithm_combo">
+                <property name="width">22</property>
+                <property name="state">readonly</property>
+                <layout manager="grid">
+                  <property name="row">8</property>
+                  <property name="column">1</property>
+                  <property name="sticky">w</property>
+                  <property name="padx">10</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="service_url_label">
+                <property name="style">FieldLabel.TLabel</property>
+                <property name="text">远程服务地址</property>
+                <layout manager="grid">
+                  <property name="row">9</property>
+                  <property name="column">0</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Entry" id="service_url_entry">
+                <layout manager="grid">
+                  <property name="row">9</property>
+                  <property name="column">1</property>
+                  <property name="columnspan">2</property>
+                  <property name="sticky">ew</property>
+                  <property name="padx">10</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="service_hint_label">
+                <property name="style">Hint.TLabel</property>
+                <property name="text">示例：http://192.168.1.100:8000；仅“远程 HTTP 服务”模式使用。</property>
+                <property name="anchor">w</property>
+                <layout manager="grid">
+                  <property name="row">10</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">2</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="api_key_label">
+                <property name="style">FieldLabel.TLabel</property>
+                <property name="text">API Key（可选）</property>
+                <layout manager="grid">
+                  <property name="row">11</property>
+                  <property name="column">0</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Entry" id="api_key_entry">
+                <property name="show">●</property>
+                <layout manager="grid">
+                  <property name="row">11</property>
+                  <property name="column">1</property>
+                  <property name="columnspan">2</property>
+                  <property name="sticky">ew</property>
+                  <property name="padx">10</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="timeout_hint_label">
+                <property name="style">Hint.TLabel</property>
+                <property name="text">取图轮询 10 ms、单轮取图超时 10 s；算法请求超时 10 s。</property>
+                <property name="anchor">w</property>
+                <layout manager="grid">
+                  <property name="row">12</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">8</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Label" id="settings_error_label">
+                <property name="style">Error.TLabel</property>
+                <property name="text"></property>
+                <property name="anchor">w</property>
+                <layout manager="grid">
+                  <property name="row">13</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">w</property>
+                  <property name="pady">4</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Frame" id="settings_actions">
+                <layout manager="grid">
+                  <property name="row">14</property>
+                  <property name="column">0</property>
+                  <property name="columnspan">3</property>
+                  <property name="sticky">ew</property>
+                  <property name="pady">6</property>
+                </layout>
+                <child>
+                  <object class="ttk.Button" id="settings_save_button">
+                    <property name="style">Accent.TButton</property>
+                    <property name="text">保存设置</property>
+                    <property name="command">{"value": "on_save_click", "cbtype": "simple"}</property>
+                    <layout manager="pack">
+                      <property name="side">right</property>
+                      <property name="padx">4</property>
+                    </layout>
+                  </object>
+                </child>
+                <child>
+                  <object class="ttk.Button" id="settings_cancel_button">
+                    <property name="text">取消</property>
+                    <property name="command">{"value": "on_cancel_click", "cbtype": "simple"}</property>
+                    <layout manager="pack">
+                      <property name="side">right</property>
+                      <property name="padx">4</property>
+                    </layout>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>

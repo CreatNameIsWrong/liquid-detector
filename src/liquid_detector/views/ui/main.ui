@@ -1,0 +1,971 @@
+<?xml version="1.0" encoding="utf-8"?>
+<interface version="1.1">
+  <object class="tk.Toplevel" id="mainwindow">
+    <property name="title">液体检测软件</property>
+    <property name="geometry">1280x860</property>
+    <property name="resizable">both</property>
+    <child>
+      <object class="ttk.Frame" id="main_root">
+        <property name="style">App.TFrame</property>
+        <layout manager="grid">
+          <property name="row">0</property>
+          <property name="column">0</property>
+          <property name="sticky">nsew</property>
+        </layout>
+        <child>
+          <object class="ttk.Frame" id="header_frame">
+            <property name="style">Header.TFrame</property>
+            <property name="padding">16</property>
+            <layout manager="grid">
+              <property name="row">0</property>
+              <property name="column">0</property>
+              <property name="sticky">ew</property>
+            </layout>
+            <child>
+              <object class="ttk.Frame" id="header_right">
+                <property name="style">Header.TFrame</property>
+                <layout manager="pack">
+                  <property name="side">right</property>
+                  <property name="fill">x</property>
+                </layout>
+                <child>
+                  <object class="ttk.Label" id="user_label">
+                    <property name="style">Header.TLabel</property>
+                    <property name="text">当前用户：—</property>
+                    <layout manager="pack">
+                      <property name="side">left</property>
+                      <property name="padx">4</property>
+                    </layout>
+                  </object>
+                </child>
+                <child>
+                  <object class="ttk.Button" id="change_password_button">
+                    <property name="style">HeaderGhost.TButton</property>
+                    <property name="text">修改密码</property>
+                    <property name="command">{"value": "on_change_password_click", "cbtype": "simple"}</property>
+                    <layout manager="pack">
+                      <property name="side">left</property>
+                      <property name="padx">2</property>
+                    </layout>
+                  </object>
+                </child>
+                <child>
+                  <object class="ttk.Button" id="users_button">
+                    <property name="style">HeaderGhost.TButton</property>
+                    <property name="text">账号管理</property>
+                    <property name="command">{"value": "on_users_click", "cbtype": "simple"}</property>
+                    <layout manager="pack">
+                      <property name="side">left</property>
+                      <property name="padx">2</property>
+                    </layout>
+                  </object>
+                </child>
+                <child>
+                  <object class="ttk.Button" id="settings_button">
+                    <property name="style">HeaderGhost.TButton</property>
+                    <property name="text">设置</property>
+                    <property name="command">{"value": "on_settings_click", "cbtype": "simple"}</property>
+                    <layout manager="pack">
+                      <property name="side">left</property>
+                      <property name="padx">2</property>
+                    </layout>
+                  </object>
+                </child>
+                <child>
+                  <object class="ttk.Button" id="logout_button">
+                    <property name="style">HeaderGhost.TButton</property>
+                    <property name="text">退出登录</property>
+                    <property name="command">{"value": "on_logout_click", "cbtype": "simple"}</property>
+                    <layout manager="pack">
+                      <property name="side">left</property>
+                      <property name="padx">2</property>
+                    </layout>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Frame" id="header_left">
+                <property name="style">Header.TFrame</property>
+                <layout manager="pack">
+                  <property name="side">left</property>
+                  <property name="fill">x</property>
+                  <property name="expand">true</property>
+                </layout>
+                <child>
+                  <object class="ttk.Label" id="app_title_label">
+                    <property name="style">HeaderTitle.TLabel</property>
+                    <property name="text">液体检测软件</property>
+                    <layout manager="pack">
+                      <property name="side">left</property>
+                    </layout>
+                  </object>
+                </child>
+                <child>
+                  <object class="ttk.Label" id="app_subtitle_label">
+                    <property name="style">HeaderSubtitle.TLabel</property>
+                    <property name="text">实时检测 · 结果留存 · 历史追溯</property>
+                    <layout manager="pack">
+                      <property name="side">left</property>
+                      <property name="padx">16</property>
+                      <property name="pady">8</property>
+                    </layout>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="ttk.Notebook" id="notebook">
+            <layout manager="grid">
+              <property name="row">1</property>
+              <property name="column">0</property>
+              <property name="sticky">nsew</property>
+              <property name="padx">12</property>
+              <property name="pady">8</property>
+            </layout>
+            <child>
+              <object class="ttk.Notebook.Tab" id="tab_detection">
+                <property name="text">检测</property>
+                <child>
+                  <object class="ttk.Frame" id="detection_tab">
+                    <property name="style">App.TFrame</property>
+                    <property name="padding">10</property>
+                    <layout manager="grid">
+                      <property name="row">0</property>
+                      <property name="column">0</property>
+                      <property name="sticky">nsew</property>
+                    </layout>
+                    <child>
+                      <object class="ttk.Frame" id="control_card">
+                        <property name="style">Card.TFrame</property>
+                        <property name="padding">14</property>
+                        <layout manager="grid">
+                          <property name="row">0</property>
+                          <property name="column">0</property>
+                          <property name="sticky">ew</property>
+                          <property name="pady">2</property>
+                        </layout>
+                        <child>
+                          <object class="ttk.Frame" id="control_right">
+                            <layout manager="pack">
+                              <property name="side">right</property>
+                            </layout>
+                            <child>
+                              <object class="ttk.Label" id="runtime_label">
+                                <property name="style">Muted.TLabel</property>
+                                <property name="text">图像源：—　|　算法：—</property>
+                                <layout manager="pack">
+                                  <property name="side">right</property>
+                                  <property name="pady">8</property>
+                                </layout>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Frame" id="control_left">
+                            <layout manager="pack">
+                              <property name="side">left</property>
+                              <property name="fill">x</property>
+                              <property name="expand">true</property>
+                            </layout>
+                            <child>
+                              <object class="ttk.Label" id="batch_label">
+                                <property name="style">FieldLabel.TLabel</property>
+                                <property name="text">批次号（必填）</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Entry" id="batch_entry">
+                                <property name="width">24</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                  <property name="padx">8</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Button" id="start_button">
+                                <property name="style">Accent.TButton</property>
+                                <property name="text">开始检测</property>
+                                <property name="command">{"value": "on_start_click", "cbtype": "simple"}</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                  <property name="padx">4</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Button" id="stop_button">
+                                <property name="style">Danger.TButton</property>
+                                <property name="text">停止检测</property>
+                                <property name="state">disabled</property>
+                                <property name="command">{"value": "on_stop_click", "cbtype": "simple"}</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                  <property name="padx">4</property>
+                                </layout>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="ttk.Frame" id="detection_content">
+                        <property name="style">App.TFrame</property>
+                        <layout manager="grid">
+                          <property name="row">1</property>
+                          <property name="column">0</property>
+                          <property name="sticky">nsew</property>
+                          <property name="pady">2</property>
+                        </layout>
+                        <child>
+                          <object class="ttk.Frame" id="preview_card">
+                            <property name="style">Card.TFrame</property>
+                            <property name="padding">12</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">0</property>
+                              <property name="sticky">nsew</property>
+                              <property name="padx">4</property>
+                            </layout>
+                            <child>
+                              <object class="ttk.Label" id="preview_title_label">
+                                <property name="style">SectionTitle.TLabel</property>
+                                <property name="text">原始图像预览</property>
+                                <layout manager="pack">
+                                  <property name="anchor">w</property>
+                                  <property name="pady">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Frame" id="preview_area">
+                                <property name="style">Preview.TFrame</property>
+                                <layout manager="pack">
+                                  <property name="fill">both</property>
+                                  <property name="expand">true</property>
+                                  <property name="pady">8</property>
+                                </layout>
+                                <child>
+                                  <object class="ttk.Label" id="preview_label">
+                                    <property name="style">Preview.TLabel</property>
+                                    <property name="text">暂无图像
+点击“开始检测”后显示原始图像</property>
+                                    <layout manager="pack">
+                                      <property name="fill">both</property>
+                                      <property name="expand">true</property>
+                                      <property name="padx">8</property>
+                                      <property name="pady">8</property>
+                                    </layout>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Frame" id="result_card">
+                            <property name="style">Card.TFrame</property>
+                            <property name="padding">18</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">1</property>
+                              <property name="sticky">nsew</property>
+                              <property name="padx">4</property>
+                            </layout>
+                            <child>
+                              <object class="ttk.Label" id="result_title_label">
+                                <property name="style">SectionTitle.TLabel</property>
+                                <property name="text">检测结果</property>
+                                <layout manager="pack">
+                                  <property name="anchor">w</property>
+                                  <property name="pady">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Label" id="stage_label">
+                                <property name="style">StageIdle.TLabel</property>
+                                <property name="text">当前阶段：待机</property>
+                                <property name="anchor">w</property>
+                                <layout manager="pack">
+                                  <property name="fill">x</property>
+                                  <property name="pady">8</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Frame" id="result_grid">
+                                <layout manager="pack">
+                                  <property name="fill">x</property>
+                                  <property name="pady">4</property>
+                                </layout>
+                                <child>
+                                  <object class="ttk.Label" id="height_key_label">
+                                    <property name="style">ResultKey.TLabel</property>
+                                    <property name="text">高度</property>
+                                    <layout manager="grid">
+                                      <property name="row">0</property>
+                                      <property name="column">0</property>
+                                      <property name="sticky">w</property>
+                                      <property name="pady">8</property>
+                                    </layout>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Label" id="height_value_label">
+                                    <property name="style">ResultValue.TLabel</property>
+                                    <property name="text">—</property>
+                                    <layout manager="grid">
+                                      <property name="row">0</property>
+                                      <property name="column">1</property>
+                                      <property name="sticky">w</property>
+                                      <property name="padx">16</property>
+                                      <property name="pady">8</property>
+                                    </layout>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Label" id="color_key_label">
+                                    <property name="style">ResultKey.TLabel</property>
+                                    <property name="text">颜色</property>
+                                    <layout manager="grid">
+                                      <property name="row">1</property>
+                                      <property name="column">0</property>
+                                      <property name="sticky">w</property>
+                                      <property name="pady">8</property>
+                                    </layout>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Label" id="color_value_label">
+                                    <property name="style">ResultValue.TLabel</property>
+                                    <property name="text">—</property>
+                                    <layout manager="grid">
+                                      <property name="row">1</property>
+                                      <property name="column">1</property>
+                                      <property name="sticky">w</property>
+                                      <property name="padx">16</property>
+                                      <property name="pady">8</property>
+                                    </layout>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Label" id="status_key_label">
+                                    <property name="style">ResultKey.TLabel</property>
+                                    <property name="text">状态</property>
+                                    <layout manager="grid">
+                                      <property name="row">2</property>
+                                      <property name="column">0</property>
+                                      <property name="sticky">w</property>
+                                      <property name="pady">8</property>
+                                    </layout>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Label" id="status_value_label">
+                                    <property name="style">StatusValue.TLabel</property>
+                                    <property name="text">—</property>
+                                    <layout manager="grid">
+                                      <property name="row">2</property>
+                                      <property name="column">1</property>
+                                      <property name="sticky">w</property>
+                                      <property name="padx">16</property>
+                                      <property name="pady">8</property>
+                                    </layout>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Separator" id="result_separator">
+                                <property name="orient">horizontal</property>
+                                <layout manager="pack">
+                                  <property name="fill">x</property>
+                                  <property name="pady">12</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Label" id="result_hint_label">
+                                <property name="style">Hint.TLabel</property>
+                                <property name="text">每轮结果（含失败记录）自动保存至本地数据库。
+检测过程无弹窗，异常结果标红后自动继续下一轮。</property>
+                                <property name="anchor">w</property>
+                                <property name="justify">left</property>
+                                <layout manager="pack">
+                                  <property name="fill">x</property>
+                                  <property name="pady">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="ttk.Frame" id="latest_card">
+                        <property name="style">Card.TFrame</property>
+                        <property name="padding">12</property>
+                        <layout manager="grid">
+                          <property name="row">2</property>
+                          <property name="column">0</property>
+                          <property name="sticky">ew</property>
+                          <property name="pady">4</property>
+                        </layout>
+                        <child>
+                          <object class="ttk.Frame" id="latest_header">
+                            <layout manager="pack">
+                              <property name="fill">x</property>
+                            </layout>
+                            <child>
+                              <object class="ttk.Label" id="latest_title_label">
+                                <property name="style">SectionTitle.TLabel</property>
+                                <property name="text">最近 20 条检测记录</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                  <property name="pady">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Label" id="latest_hint_label">
+                                <property name="style">Muted.TLabel</property>
+                                <property name="text">最新记录显示在最上方</property>
+                                <layout manager="pack">
+                                  <property name="side">right</property>
+                                  <property name="pady">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Frame" id="latest_tree_frame">
+                            <layout manager="pack">
+                              <property name="fill">both</property>
+                              <property name="expand">true</property>
+                              <property name="pady">6</property>
+                            </layout>
+                            <child>
+                              <object class="ttk.Treeview" id="latest_tree">
+                                <property name="show">headings</property>
+                                <property name="selectmode">browse</property>
+                                <property name="height">4</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                  <property name="fill">both</property>
+                                  <property name="expand">true</property>
+                                </layout>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="detected_at">
+                                    <property name="text">检测时间</property>
+                                    <property name="heading_anchor">w</property>
+                                    <property name="column_anchor">w</property>
+                                    <property name="width">165</property>
+                                    <property name="minwidth">140</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="batch_no">
+                                    <property name="text">批次号</property>
+                                    <property name="heading_anchor">w</property>
+                                    <property name="column_anchor">w</property>
+                                    <property name="width">130</property>
+                                    <property name="minwidth">100</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="height">
+                                    <property name="text">高度</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">100</property>
+                                    <property name="minwidth">80</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="color">
+                                    <property name="text">颜色</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">120</property>
+                                    <property name="minwidth">90</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="status">
+                                    <property name="text">状态</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">100</property>
+                                    <property name="minwidth">80</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="error_message">
+                                    <property name="text">错误信息</property>
+                                    <property name="heading_anchor">w</property>
+                                    <property name="column_anchor">w</property>
+                                    <property name="width">300</property>
+                                    <property name="minwidth">180</property>
+                                    <property name="stretch">true</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Scrollbar" id="latest_vscroll">
+                                <property name="orient">vertical</property>
+                                <layout manager="pack">
+                                  <property name="side">right</property>
+                                  <property name="fill">y</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Label" id="latest_empty_label">
+                                <property name="style">Card.TLabel</property>
+                                <property name="text">暂无检测记录</property>
+                                <layout manager="place">
+                                  <property name="relx">0.5</property>
+                                  <property name="rely">0.55</property>
+                                  <property name="anchor">center</property>
+                                </layout>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="ttk.Notebook.Tab" id="tab_history">
+                <property name="text">历史记录</property>
+                <child>
+                  <object class="ttk.Frame" id="history_tab">
+                    <property name="style">App.TFrame</property>
+                    <property name="padding">10</property>
+                    <layout manager="grid">
+                      <property name="row">1</property>
+                      <property name="column">0</property>
+                      <property name="sticky">nsew</property>
+                    </layout>
+                    <child>
+                      <object class="ttk.Frame" id="history_filter_card">
+                        <property name="style">Card.TFrame</property>
+                        <property name="padding">12</property>
+                        <layout manager="grid">
+                          <property name="row">0</property>
+                          <property name="column">0</property>
+                          <property name="sticky">ew</property>
+                          <property name="pady">2</property>
+                        </layout>
+                        <child>
+                          <object class="ttk.Label" id="start_date_label">
+                            <property name="style">FieldLabel.TLabel</property>
+                            <property name="text">开始日期</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">0</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Entry" id="start_date_entry">
+                            <property name="width">12</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">1</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Label" id="end_date_label">
+                            <property name="style">FieldLabel.TLabel</property>
+                            <property name="text">结束日期</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">2</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Entry" id="end_date_entry">
+                            <property name="width">12</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">3</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Label" id="batch_filter_label">
+                            <property name="style">FieldLabel.TLabel</property>
+                            <property name="text">批次号</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">4</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Entry" id="batch_filter_entry">
+                            <property name="width">14</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">5</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Label" id="color_filter_label">
+                            <property name="style">FieldLabel.TLabel</property>
+                            <property name="text">颜色</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">6</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Entry" id="color_filter_entry">
+                            <property name="width">11</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">7</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Label" id="status_filter_label">
+                            <property name="style">FieldLabel.TLabel</property>
+                            <property name="text">状态</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">8</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Combobox" id="status_filter_combo">
+                            <property name="width">8</property>
+                            <property name="state">readonly</property>
+                            <layout manager="grid">
+                              <property name="row">0</property>
+                              <property name="column">9</property>
+                              <property name="sticky">w</property>
+                              <property name="padx">4</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Frame" id="history_buttons">
+                            <layout manager="grid">
+                              <property name="row">1</property>
+                              <property name="column">0</property>
+                              <property name="columnspan">10</property>
+                              <property name="sticky">ew</property>
+                              <property name="pady">4</property>
+                            </layout>
+                            <child>
+                              <object class="ttk.Label" id="history_filter_hint">
+                                <property name="style">Hint.TLabel</property>
+                                <property name="text">日期格式 YYYY-MM-DD；批次号与颜色支持模糊查询；状态选“全部”不筛选。</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                  <property name="pady">4</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Button" id="history_export_button">
+                                <property name="style">Accent.TButton</property>
+                                <property name="text">导出 CSV</property>
+                                <property name="command">{"value": "on_history_export_click", "cbtype": "simple"}</property>
+                                <layout manager="pack">
+                                  <property name="side">right</property>
+                                  <property name="padx">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Button" id="history_reset_button">
+                                <property name="text">重置</property>
+                                <property name="command">{"value": "on_history_reset_click", "cbtype": "simple"}</property>
+                                <layout manager="pack">
+                                  <property name="side">right</property>
+                                  <property name="padx">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Button" id="history_search_button">
+                                <property name="text">查询</property>
+                                <property name="command">{"value": "on_history_search_click", "cbtype": "simple"}</property>
+                                <layout manager="pack">
+                                  <property name="side">right</property>
+                                  <property name="padx">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="ttk.Frame" id="history_table_card">
+                        <property name="style">Card.TFrame</property>
+                        <property name="padding">12</property>
+                        <layout manager="grid">
+                          <property name="row">1</property>
+                          <property name="column">0</property>
+                          <property name="sticky">nsew</property>
+                          <property name="pady">4</property>
+                        </layout>
+                        <child>
+                          <object class="ttk.Frame" id="history_table_header">
+                            <layout manager="pack">
+                              <property name="fill">x</property>
+                            </layout>
+                            <child>
+                              <object class="ttk.Label" id="history_title_label">
+                                <property name="style">SectionTitle.TLabel</property>
+                                <property name="text">历史检测记录</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                  <property name="pady">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Label" id="history_total_label">
+                                <property name="style">Muted.TLabel</property>
+                                <property name="text">共 0 条记录</property>
+                                <layout manager="pack">
+                                  <property name="side">right</property>
+                                  <property name="pady">2</property>
+                                </layout>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Frame" id="history_tree_frame">
+                            <layout manager="pack">
+                              <property name="fill">both</property>
+                              <property name="expand">true</property>
+                              <property name="pady">6</property>
+                            </layout>
+                            <child>
+                              <object class="ttk.Treeview" id="history_tree">
+                                <property name="show">headings</property>
+                                <property name="selectmode">browse</property>
+                                <property name="height">12</property>
+                                <layout manager="grid">
+                                  <property name="row">0</property>
+                                  <property name="column">0</property>
+                                  <property name="sticky">nsew</property>
+                                </layout>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="detected_at">
+                                    <property name="text">检测时间</property>
+                                    <property name="heading_anchor">w</property>
+                                    <property name="column_anchor">w</property>
+                                    <property name="width">165</property>
+                                    <property name="minwidth">140</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="batch_no">
+                                    <property name="text">批次号</property>
+                                    <property name="heading_anchor">w</property>
+                                    <property name="column_anchor">w</property>
+                                    <property name="width">135</property>
+                                    <property name="minwidth">100</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="height">
+                                    <property name="text">高度</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">95</property>
+                                    <property name="minwidth">70</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="color">
+                                    <property name="text">颜色</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">105</property>
+                                    <property name="minwidth">80</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="status">
+                                    <property name="text">状态</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">85</property>
+                                    <property name="minwidth">70</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="error_message">
+                                    <property name="text">错误信息</property>
+                                    <property name="heading_anchor">w</property>
+                                    <property name="column_anchor">w</property>
+                                    <property name="width">360</property>
+                                    <property name="minwidth">180</property>
+                                    <property name="stretch">true</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Scrollbar" id="history_vscroll">
+                                <property name="orient">vertical</property>
+                                <layout manager="grid">
+                                  <property name="row">0</property>
+                                  <property name="column">1</property>
+                                  <property name="sticky">ns</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Scrollbar" id="history_hscroll">
+                                <property name="orient">horizontal</property>
+                                <layout manager="grid">
+                                  <property name="row">1</property>
+                                  <property name="column">0</property>
+                                  <property name="sticky">ew</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Label" id="history_empty_label">
+                                <property name="style">Card.TLabel</property>
+                                <property name="text">暂无符合条件的检测记录</property>
+                                <layout manager="place">
+                                  <property name="relx">0.5</property>
+                                  <property name="rely">0.55</property>
+                                  <property name="anchor">center</property>
+                                </layout>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="ttk.Frame" id="history_footer">
+                        <property name="style">App.TFrame</property>
+                        <layout manager="grid">
+                          <property name="row">2</property>
+                          <property name="column">0</property>
+                          <property name="sticky">ew</property>
+                          <property name="pady">2</property>
+                        </layout>
+                        <child>
+                          <object class="ttk.Button" id="history_prev_button">
+                            <property name="text">上一页</property>
+                            <property name="command">{"value": "on_history_prev_click", "cbtype": "simple"}</property>
+                            <layout manager="pack">
+                              <property name="side">left</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Label" id="history_page_label">
+                            <property name="style">App.TLabel</property>
+                            <property name="text">第 1 / 1 页 · 共 0 条</property>
+                            <layout manager="pack">
+                              <property name="side">left</property>
+                              <property name="padx">14</property>
+                              <property name="pady">6</property>
+                            </layout>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="ttk.Button" id="history_next_button">
+                            <property name="text">下一页</property>
+                            <property name="command">{"value": "on_history_next_click", "cbtype": "simple"}</property>
+                            <layout manager="pack">
+                              <property name="side">left</property>
+                            </layout>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="ttk.Label" id="status_label">
+            <property name="style">StatusBar.TLabel</property>
+            <property name="text">就绪</property>
+            <property name="anchor">w</property>
+            <layout manager="grid">
+              <property name="row">2</property>
+              <property name="column">0</property>
+              <property name="sticky">ew</property>
+            </layout>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>

@@ -1,0 +1,18 @@
+[project]
+name = "liquid_detector"
+version = "1.0.0"
+description = "液体检测软件"
+requires-python = ">=3.11"
+dependencies = [
+    "pygubu>=0.40",
+    "pillow>=10",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+build = ["pyinstaller>=6"]   # 构建期依赖，严禁进 dependencies
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-p", "no:cacheprovider"]

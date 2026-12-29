@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+logs/
+dist/
+build/
+*.spec
+.pytest_cache/
+.piptmp/
+.pipcache/
+.tmp/
+*.log
+*.pyo
+*.pyd
+.DS_Store
