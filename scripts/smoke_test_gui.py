@@ -143,6 +143,43 @@ def main() -> int:
         pump(root, 0.05)
         check("空批次号被拦截并提示", not app.detection_controller.is_active and any(c[0] == "warning" and "批次号" in c[1] for c in mb.calls))
 
+        # ---------- 配方管理 ----------
+        app.open_recipes()
+        pump(root, 0.1)
+        recipe_dialog = app._active_dialog
+        check("配方管理对话框成功加载", recipe_dialog is not None and len(recipe_dialog.recipes_tree.get_children()) == 0)
+        recipe_dialog.name_var.set("标准A")
+        recipe_dialog.qualified_text.insert("1.0", "无色\n淡黄色")
+        recipe_dialog.unqualified_text.insert("1.0", "浅绿色")
+        recipe_dialog.target_var.set("20")
+        recipe_dialog.tolerance_var.set("10")
+        recipe_dialog.on_add_click()
+        pump(root, 0.05)
+        created_recipe = app.recipe_service.get_by_name("标准A")
+        check(
+            "新增配方成功（合格/不合格颜色、目标高度、公差）",
+            created_recipe is not None
+            and created_recipe.qualified_colors == ("无色", "淡黄色")
+            and created_recipe.unqualified_colors == ("浅绿色",)
+            and created_recipe.target_height == 20.0
+            and created_recipe.height_tolerance == 10.0,
+        )
+        check("配方列表刷新", len(recipe_dialog.recipes_tree.get_children()) == 1)
+        check("主界面配方下拉框同步", "标准A" in tuple(view.recipe_combo.cget("values")))
+        recipe_dialog.select_recipe(created_recipe.id)
+        recipe_dialog.on_save_click()
+        pump(root, 0.05)
+        check(
+            "保存修改配方成功",
+            app.recipe_service.get_by_name("标准A") is not None
+            and recipe_dialog.error_label.cget("text") == "",
+        )
+        recipe_dialog.close()
+        app._active_dialog = None
+        pump(root, 0.05)
+        view.recipe_var.set("标准A")
+        check("主界面可选择配方", view.get_selected_recipe_name() == "标准A")
+
         # ---------- 正常连续检测（内置模拟相机 + 内置模拟算法）----------
         mb.calls.clear()
         view.set_batch_no("冒烟批次-001")
@@ -163,6 +200,53 @@ def main() -> int:
         check("停止后开始按钮恢复、停止按钮禁用", str(view.start_button.cget("state")) == "normal" and str(view.stop_button.cget("state")) == "disabled")
         check("阶段回到已停止", "已停止" in view.stage_label.cget("text"))
         check("模拟结果按约定顺序（15/无色）", first_saved["height"] == 15.0 and first_saved["color"] == "无色" and first_saved["status"] == "正常")
+        by_height = {
+            round(float(r["height"]), 2): r
+            for r in rows
+            if r["height"] is not None
+        }
+        r15 = by_height.get(15.0)
+        r32 = by_height.get(32.5)
+        r8 = by_height.get(8.2)
+        r41 = by_height.get(41.7)
+        check(
+            "配方判定合格并记录配方名",
+            r15 is not None
+            and r15["judgement"] == "合格"
+            and r15["recipe_name"] == "标准A"
+            and r15["judgement_reason"] == "",
+        )
+        check(
+            "高度超出公差判不合格",
+            r32 is not None
+            and r32["judgement"] == "不合格"
+            and "高度超出公差" in r32["judgement_reason"],
+        )
+        check(
+            "未知颜色判不合格且说明原因",
+            r8 is not None
+            and r8["judgement"] == "不合格"
+            and "颜色不在合格清单中" in r8["judgement_reason"],
+        )
+        check(
+            "算法状态异常也判不合格",
+            r41 is not None
+            and r41["judgement"] == "不合格"
+            and "算法状态异常" in r41["judgement_reason"],
+        )
+        check(
+            "界面显示判定结果",
+            view.judgement_value_label.cget("text") in ("合格", "不合格"),
+        )
+        first_latest_iid = view.latest_tree.get_children()[0]
+        first_history_iid = view.history_tree.get_children()[0]
+        check(
+            "最近/历史表格包含配方与判定列",
+            len(view.latest_tree.item(first_latest_iid, "values")) == 8
+            and len(view.history_tree.item(first_history_iid, "values")) == 8
+            and view.latest_tree.item(first_latest_iid, "values")[5] == "标准A"
+            and view.latest_tree.item(first_latest_iid, "values")[6] in ("合格", "不合格"),
+        )
         valid_abnormal = [
             r for r in rows if r["status"] == "异常" and not r["error_message"]
         ]
@@ -197,6 +281,11 @@ def main() -> int:
         exported_rows = app.detection_controller.repo.count()
         check("CSV 导出成功且条数一致", exported == exported_rows and export_path.exists())
         check("CSV 带 UTF-8 BOM 与表头", export_path.read_bytes().startswith(b"\xef\xbb\xbf") and "检测时间" in export_path.read_text(encoding="utf-8-sig").splitlines()[0])
+        csv_header = export_path.read_text(encoding="utf-8-sig").splitlines()[0]
+        check(
+            "CSV 包含配方、判定、判定说明列",
+            all(col in csv_header for col in ("配方", "判定", "判定说明")),
+        )
 
         # ---------- 异常路径：空文件夹取图超时 ----------
         empty_dir = home / "empty_images"
@@ -216,6 +305,12 @@ def main() -> int:
         failed_rows = app.detection_controller.repo.latest(1)
         check("取图失败也保存记录（状态异常）", len(failed_rows) == 1 and failed_rows[0]["batch_no"] == "失败批次" and failed_rows[0]["status"] == "异常")
         check("取图失败记录带错误信息", "未获取到图像" in failed_rows[0]["error_message"] and failed_rows[0]["height"] is None)
+        check(
+            "取图失败也记录当前配方且判定为未判定",
+            failed_rows[0]["recipe_name"] == "标准A"
+            and failed_rows[0]["judgement"] == ""
+            and view.judgement_value_label.cget("text") == "未判定",
+        )
         status_text = view.status_label.cget("text")
         check(
             "取图失败在界面内非阻塞提示并回到待机（不弹窗）",
@@ -251,6 +346,32 @@ def main() -> int:
         check("本地文件夹图片成功检测并归档", (image_dir / "processed" / "sample.jpg").exists() and not (image_dir / "sample.jpg").exists())
         folder_rows, folder_total, _ = app.detection_controller.repo.query_page({"batch": "文件夹批次"}, 1, 20)
         check("文件夹批次已入库", folder_total >= 1 and folder_rows[-1]["height"] is not None and bool(folder_rows[-1]["color"]))
+
+        # ---------- 配方删除（界面路径）与当前选择保护 ----------
+        app.open_recipes()
+        pump(root, 0.1)
+        recipe_dialog2 = app._active_dialog
+        recipe_dialog2.name_var.set("临时配方")
+        recipe_dialog2.qualified_text.insert("1.0", "白色")
+        recipe_dialog2.unqualified_text.insert("1.0", "黑色")
+        recipe_dialog2.target_var.set("10")
+        recipe_dialog2.tolerance_var.set("1")
+        recipe_dialog2.on_add_click()
+        pump(root, 0.05)
+        temporary_recipe = app.recipe_service.get_by_name("临时配方")
+        check("配方管理可新增第二个配方", temporary_recipe is not None)
+        recipe_dialog2.select_recipe(temporary_recipe.id)
+        recipe_dialog2.on_delete_click()
+        pump(root, 0.05)
+        check(
+            "删除配方成功并刷新下拉框",
+            app.recipe_service.get_by_name("临时配方") is None
+            and "临时配方" not in tuple(view.recipe_combo.cget("values")),
+        )
+        check("删除其他配方后当前选中配方保留", view.get_selected_recipe_name() == "标准A")
+        recipe_dialog2.close()
+        app._active_dialog = None
+        pump(root, 0.05)
 
         # ---------- 账号管理对话框 ----------
         app.open_users()

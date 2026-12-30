@@ -19,8 +19,15 @@ from ..models.detection import (
     ErrorInfo,
 )
 from ..models.errors import ConfigurationError, ValidationError
+from ..models.recipes import (
+    Recipe,
+    RecipeRepository,
+    RecipeService,
+    evaluate_recipe,
+)
 from ..models.repository import DetectionRepository
 from ..models.services import (
+    detection_display_row,
     format_height,
     format_text,
     now_iso,
@@ -41,6 +48,7 @@ class DetectionController:
         conn,
         config_store: ConfigStore,
         mock_server,
+        recipe_service: RecipeService | None = None,
         on_data_changed: Callable[[], None] | None = None,
         now_fn: Callable[[], datetime] | None = None,
         messagebox_module: Any = None,
@@ -50,6 +58,7 @@ class DetectionController:
     ):
         self.view = view
         self.repo = DetectionRepository(conn)
+        self.recipe_service = recipe_service or RecipeService(RecipeRepository(conn))
         self.config_store = config_store
         self.mock_server = mock_server
         self.on_data_changed = on_data_changed or (lambda: None)
@@ -66,6 +75,7 @@ class DetectionController:
         self._closing = False
         self._close_callback: Callable[[], None] | None = None
         self._batch_no = ""
+        self._active_recipe: Recipe | None = None
         self._last_error: str | None = None
         self._last_error_title = ""
         self._had_result = False
@@ -96,6 +106,18 @@ class DetectionController:
             self.view.focus_batch()
             return
 
+        recipe_name = (self.view.get_selected_recipe_name() or "").strip()
+        recipe: Recipe | None = None
+        if recipe_name and recipe_name != "不使用配方":
+            recipe = self.recipe_service.get_by_name(recipe_name)
+            if recipe is None:
+                self.messagebox.showwarning(
+                    "配方无效",
+                    "所选配方不存在，请重新选择或创建配方。",
+                    parent=self.view.window,
+                )
+                return
+
         settings = self.config_store.load()
         try:
             source = factory.create_image_source(settings)
@@ -108,6 +130,7 @@ class DetectionController:
             return
 
         self._batch_no = batch_no
+        self._active_recipe = recipe
         self._stop_requested = False
         self._closing = False
         self._close_callback = None
@@ -119,14 +142,15 @@ class DetectionController:
 
         self.view.set_busy(True)
         self.view.set_stop_enabled(True)
-        self.view.set_results("—", "—", "—")
+        self.view.set_results("—", "—", "—", "未判定")
         self.view.set_preview(None)
         self.view.set_stage("正在获取图像…", "info")
         self.view.set_status(f"正在检测，批次号：{batch_no}")
 
         log.info(
-            "开始检测：批次=%s，图像源=%s，算法模式=%s",
+            "开始检测：批次=%s，配方=%s，图像源=%s，算法模式=%s",
             batch_no,
+            recipe.name if recipe is not None else "不使用配方",
             settings.source_type,
             settings.algorithm_mode,
         )
@@ -211,23 +235,45 @@ class DetectionController:
     def _handle_result(self, frame, result) -> None:
         self._had_result = True
         self.view.set_preview(frame.jpeg_bytes)
+        recipe = self._active_recipe
+        if recipe is not None:
+            judgement, reason = evaluate_recipe(
+                recipe, float(result.height), result.color, result.status
+            )
+            level = "success" if judgement == "合格" else "error"
+            stage_text = f"检测完成 · 判定：{judgement}"
+        else:
+            judgement, reason = "", ""
+            level = "error" if result.status == "异常" else "success"
+            stage_text = f"检测完成（{format_text(result.status)}）"
         self.view.set_results(
-            format_height(result.height), format_text(result.color), format_text(result.status)
+            format_height(result.height),
+            format_text(result.color),
+            format_text(result.status),
+            judgement or "未判定",
         )
-        level = "error" if result.status == "异常" else "success"
-        self.view.set_stage(f"检测完成（{format_text(result.status)}）", level)
+        self.view.set_stage(stage_text, level)
         saved_ok = self._save_record(
             height=float(result.height),
             color=result.color,
             status=result.status,
             error_message="",
+            recipe_name=recipe.name if recipe is not None else "",
+            judgement=judgement,
+            judgement_reason=reason,
         )
         self.refresh_latest()
         self.on_data_changed()
         if saved_ok:
-            self.view.set_status(
-                f"检测完成并已保存：批次 {self._batch_no}，状态 {result.status}"
-            )
+            if recipe is not None:
+                if judgement == "合格":
+                    self.view.set_status(f"判定合格（配方：{recipe.name}）")
+                else:
+                    self.view.set_status(f"判定不合格（配方：{recipe.name}）：{reason}")
+            else:
+                self.view.set_status(
+                    f"检测完成并已保存：批次 {self._batch_no}，状态 {result.status}"
+                )
         else:
             self.view.set_status("检测完成，但保存结果失败，请查看日志。")
 
@@ -253,9 +299,15 @@ class DetectionController:
             color=None,
             status="异常",
             error_message=info.message,
+            recipe_name=(
+                self._active_recipe.name if self._active_recipe is not None else ""
+            ),
+            judgement="",
+            judgement_reason="",
         )
         self.refresh_latest()
         self.on_data_changed()
+        self.view.set_results("—", "—", "—", "未判定")
 
         if info.category == "acquisition":
             self.view.set_stage("获取图像失败", "error")
@@ -309,6 +361,9 @@ class DetectionController:
         color: str | None,
         status: str,
         error_message: str,
+        recipe_name: str = "",
+        judgement: str = "",
+        judgement_reason: str = "",
     ) -> bool:
         try:
             self.repo.insert(
@@ -318,6 +373,9 @@ class DetectionController:
                 color=color,
                 status=status,
                 error_message=error_message,
+                recipe_name=recipe_name,
+                judgement=judgement,
+                judgement_reason=judgement_reason,
             )
             self._purge_expired()
             return True
@@ -334,18 +392,6 @@ class DetectionController:
         except Exception:
             log.exception("清理过期检测记录失败")
 
-    @staticmethod
-    def _display_row(row: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "id": row["id"],
-            "detected_at": format_text(row.get("detected_at")),
-            "batch_no": format_text(row.get("batch_no")),
-            "height": format_height(row.get("height")),
-            "color": format_text(row.get("color")),
-            "status": format_text(row.get("status")),
-            "error_message": row.get("error_message") or "",
-        }
-
     def refresh_latest(self) -> None:
         rows = self.repo.latest(20)
-        self.view.set_latest_rows([self._display_row(r) for r in rows])
+        self.view.set_latest_rows([detection_display_row(r) for r in rows])

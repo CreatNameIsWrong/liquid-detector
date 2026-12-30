@@ -61,6 +61,17 @@
                   </object>
                 </child>
                 <child>
+                  <object class="ttk.Button" id="recipes_button">
+                    <property name="style">HeaderGhost.TButton</property>
+                    <property name="text">配方管理</property>
+                    <property name="command">{"value": "on_recipes_click", "cbtype": "simple"}</property>
+                    <layout manager="pack">
+                      <property name="side">left</property>
+                      <property name="padx">2</property>
+                    </layout>
+                  </object>
+                </child>
+                <child>
                   <object class="ttk.Button" id="settings_button">
                     <property name="style">HeaderGhost.TButton</property>
                     <property name="text">设置</property>
@@ -182,10 +193,30 @@
                             </child>
                             <child>
                               <object class="ttk.Entry" id="batch_entry">
-                                <property name="width">24</property>
+                                <property name="width">18</property>
                                 <layout manager="pack">
                                   <property name="side">left</property>
                                   <property name="padx">8</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Label" id="recipe_label">
+                                <property name="style">FieldLabel.TLabel</property>
+                                <property name="text">配方</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                  <property name="padx">4</property>
+                                </layout>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="ttk.Combobox" id="recipe_combo">
+                                <property name="width">14</property>
+                                <property name="state">readonly</property>
+                                <layout manager="pack">
+                                  <property name="side">left</property>
+                                  <property name="padx">4</property>
                                 </layout>
                               </object>
                             </child>
@@ -382,28 +413,31 @@
                                     </layout>
                                   </object>
                                 </child>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="ttk.Separator" id="result_separator">
-                                <property name="orient">horizontal</property>
-                                <layout manager="pack">
-                                  <property name="fill">x</property>
-                                  <property name="pady">12</property>
-                                </layout>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="ttk.Label" id="result_hint_label">
-                                <property name="style">Hint.TLabel</property>
-                                <property name="text">每轮结果（含失败记录）自动保存至本地数据库。
-检测过程无弹窗，异常结果标红后自动继续下一轮。</property>
-                                <property name="anchor">w</property>
-                                <property name="justify">left</property>
-                                <layout manager="pack">
-                                  <property name="fill">x</property>
-                                  <property name="pady">2</property>
-                                </layout>
+                                <child>
+                                  <object class="ttk.Label" id="judgement_key_label">
+                                    <property name="style">ResultKey.TLabel</property>
+                                    <property name="text">判定</property>
+                                    <layout manager="grid">
+                                      <property name="row">3</property>
+                                      <property name="column">0</property>
+                                      <property name="sticky">w</property>
+                                      <property name="pady">8</property>
+                                    </layout>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Label" id="judgement_value_label">
+                                    <property name="style">StatusValue.TLabel</property>
+                                    <property name="text">未判定</property>
+                                    <layout manager="grid">
+                                      <property name="row">3</property>
+                                      <property name="column">1</property>
+                                      <property name="sticky">w</property>
+                                      <property name="padx">16</property>
+                                      <property name="pady">8</property>
+                                    </layout>
+                                  </object>
+                                </child>
                               </object>
                             </child>
                           </object>
@@ -515,8 +549,28 @@
                                   </object>
                                 </child>
                                 <child>
+                                  <object class="ttk.Treeview.Column" id="recipe_name">
+                                    <property name="text">配方</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">110</property>
+                                    <property name="minwidth">80</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="judgement">
+                                    <property name="text">判定</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">80</property>
+                                    <property name="minwidth">65</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
                                   <object class="ttk.Treeview.Column" id="error_message">
-                                    <property name="text">错误信息</property>
+                                    <property name="text">说明/错误</property>
                                     <property name="heading_anchor">w</property>
                                     <property name="column_anchor">w</property>
                                     <property name="width">300</property>
@@ -861,8 +915,28 @@
                                   </object>
                                 </child>
                                 <child>
+                                  <object class="ttk.Treeview.Column" id="recipe_name">
+                                    <property name="text">配方</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">110</property>
+                                    <property name="minwidth">80</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="ttk.Treeview.Column" id="judgement">
+                                    <property name="text">判定</property>
+                                    <property name="heading_anchor">center</property>
+                                    <property name="column_anchor">center</property>
+                                    <property name="width">80</property>
+                                    <property name="minwidth">65</property>
+                                    <property name="stretch">false</property>
+                                  </object>
+                                </child>
+                                <child>
                                   <object class="ttk.Treeview.Column" id="error_message">
-                                    <property name="text">错误信息</property>
+                                    <property name="text">说明/错误</property>
                                     <property name="heading_anchor">w</property>
                                     <property name="column_anchor">w</property>
                                     <property name="width">360</property>

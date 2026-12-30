@@ -84,11 +84,25 @@ class DetectionRepository:
         color: str | None,
         status: str,
         error_message: str = "",
+        recipe_name: str = "",
+        judgement: str = "",
+        judgement_reason: str = "",
     ) -> int:
         cur = self.conn.execute(
-            "INSERT INTO detections(detected_at, batch_no, height, color, status, error_message) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (detected_at, batch_no, height, color, status, error_message),
+            "INSERT INTO detections(detected_at, batch_no, height, color, status, "
+            "error_message, recipe_name, judgement, judgement_reason) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                detected_at,
+                batch_no,
+                height,
+                color,
+                status,
+                error_message,
+                recipe_name,
+                judgement,
+                judgement_reason,
+            ),
         )
         self.conn.commit()
         return int(cur.lastrowid)

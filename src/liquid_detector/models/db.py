@@ -9,7 +9,7 @@ from pathlib import Path
 from ..common.config import db_path
 from .security import hash_password
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 ADMIN_USERNAME = "admin"
 ADMIN_DEFAULT_PASSWORD = "123"
 
@@ -30,7 +30,21 @@ CREATE TABLE IF NOT EXISTS detections (
     height        REAL,
     color         TEXT,
     status        TEXT NOT NULL CHECK (status IN ('正常', '异常')),
-    error_message TEXT NOT NULL DEFAULT ''
+    error_message TEXT NOT NULL DEFAULT '',
+    recipe_name   TEXT NOT NULL DEFAULT '',
+    judgement     TEXT NOT NULL DEFAULT '',
+    judgement_reason TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS recipes (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    name               TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    qualified_colors   TEXT NOT NULL DEFAULT '[]',
+    unqualified_colors TEXT NOT NULL DEFAULT '[]',
+    target_height      REAL NOT NULL,
+    height_tolerance   REAL NOT NULL,
+    created_at         TEXT NOT NULL,
+    updated_at         TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_detections_detected_at
@@ -57,6 +71,18 @@ def get_conn(path: str | Path | None = None) -> sqlite3.Connection:
 def init_db(conn: sqlite3.Connection, seed_admin: bool = True) -> None:
     """幂等建表与种子数据：首次启动写入 admin / 123（加盐哈希）。"""
     conn.executescript(DDL)
+    # 旧版本数据库（v1）升级：detections 表补充配方/判定字段；recipes 表由 DDL 幂等创建
+    existing_columns = {
+        row[1] for row in conn.execute("PRAGMA table_info(detections)").fetchall()
+    }
+    migration_columns = {
+        "recipe_name": "recipe_name TEXT NOT NULL DEFAULT ''",
+        "judgement": "judgement TEXT NOT NULL DEFAULT ''",
+        "judgement_reason": "judgement_reason TEXT NOT NULL DEFAULT ''",
+    }
+    for column, ddl in migration_columns.items():
+        if column not in existing_columns:
+            conn.execute(f"ALTER TABLE detections ADD COLUMN {ddl}")
     if seed_admin:
         count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
         if count == 0:

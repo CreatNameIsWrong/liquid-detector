@@ -31,6 +31,7 @@ class MainView:
         self.on_stop = None
         self.on_settings = None
         self.on_users = None
+        self.on_recipes = None
         self.on_change_password = None
         self.on_logout = None
         self.on_history_search = None
@@ -51,6 +52,7 @@ class MainView:
         self.user_label = self.builder.get_object("user_label", root)
         self.change_password_button = self.builder.get_object("change_password_button", root)
         self.users_button = self.builder.get_object("users_button", root)
+        self.recipes_button = self.builder.get_object("recipes_button", root)
         self.settings_button = self.builder.get_object("settings_button", root)
         self.logout_button = self.builder.get_object("logout_button", root)
         self.notebook = self.builder.get_object("notebook", root)
@@ -60,6 +62,7 @@ class MainView:
         self.control_right = self.builder.get_object("control_right", root)
         self.runtime_label = self.builder.get_object("runtime_label", root)
         self.batch_entry = self.builder.get_object("batch_entry", root)
+        self.recipe_combo = self.builder.get_object("recipe_combo", root)
         self.start_button = self.builder.get_object("start_button", root)
         self.stop_button = self.builder.get_object("stop_button", root)
         self.detection_content = self.builder.get_object("detection_content", root)
@@ -71,6 +74,7 @@ class MainView:
         self.height_value_label = self.builder.get_object("height_value_label", root)
         self.color_value_label = self.builder.get_object("color_value_label", root)
         self.status_value_label = self.builder.get_object("status_value_label", root)
+        self.judgement_value_label = self.builder.get_object("judgement_value_label", root)
         self.latest_tree_frame = self.builder.get_object("latest_tree_frame", root)
         self.latest_tree = self.builder.get_object("latest_tree", root)
         self.latest_vscroll = self.builder.get_object("latest_vscroll", root)
@@ -99,6 +103,7 @@ class MainView:
 
         # ---- tk 变量（全部挂在实例上，避免 GC）----
         self.batch_var = tk.StringVar(master=self.window, value="")
+        self.recipe_var = tk.StringVar(master=self.window, value="不使用配方")
         self.start_date_var = tk.StringVar(master=self.window, value="")
         self.end_date_var = tk.StringVar(master=self.window, value="")
         self.batch_filter_var = tk.StringVar(master=self.window, value="")
@@ -106,6 +111,11 @@ class MainView:
         self.status_filter_var = tk.StringVar(master=self.window, value="全部")
 
         self.batch_entry.configure(textvariable=self.batch_var)
+        self.recipe_combo.configure(
+            values=("不使用配方",),
+            textvariable=self.recipe_var,
+            state="readonly",
+        )
         self.start_date_entry.configure(textvariable=self.start_date_var)
         self.end_date_entry.configure(textvariable=self.end_date_var)
         self.batch_filter_entry.configure(textvariable=self.batch_filter_var)
@@ -144,7 +154,7 @@ class MainView:
         for entry in (self.start_date_entry, self.end_date_entry,
                       self.batch_filter_entry, self.color_filter_entry):
             entry.bind("<Return>", lambda _event: self._invoke(self.on_history_search))
-        self.window.minsize(1120, 760)
+        self.window.minsize(1120, 820)
         center_window(self.window, 1280, 860)
         set_window_icon(self.window)
 
@@ -195,6 +205,18 @@ class MainView:
     def get_batch_no(self) -> str:
         return self.batch_var.get().strip()
 
+    def set_recipe_names(self, names: list[str], selected: str | None = None) -> None:
+        choices = ["不使用配方", *names]
+        self.recipe_combo.configure(values=choices, state="readonly")
+        current = self.recipe_var.get()
+        if selected is not None and selected in choices:
+            self.recipe_var.set(selected)
+        elif current not in choices:
+            self.recipe_var.set("不使用配方")
+
+    def get_selected_recipe_name(self) -> str:
+        return self.recipe_var.get().strip()
+
     def focus_batch(self) -> None:
         self.batch_entry.focus_set()
 
@@ -202,12 +224,14 @@ class MainView:
         self.start_button.configure(state="disabled" if busy else "normal")
         self.batch_entry.configure(state="disabled" if busy else "normal")
         for button in (
+            self.recipes_button,
             self.settings_button,
             self.users_button,
             self.change_password_button,
             self.logout_button,
         ):
             button.configure(state="disabled" if busy else "normal")
+        self.recipe_combo.configure(state="disabled" if busy else "readonly")
         self.stop_button.configure(state="normal" if busy else "disabled")
 
     def set_stop_enabled(self, enabled: bool) -> None:
@@ -217,7 +241,9 @@ class MainView:
         style = STAGE_STYLES.get(level, STAGE_STYLES["idle"])
         self.stage_label.configure(text=f"当前阶段：{text}", style=style)
 
-    def set_results(self, height: str, color: str, status: str) -> None:
+    def set_results(
+        self, height: str, color: str, status: str, judgement: str = "未判定"
+    ) -> None:
         self.height_value_label.configure(text=height)
         self.color_value_label.configure(text=color)
         self.status_value_label.configure(text=status)
@@ -227,6 +253,13 @@ class MainView:
             self.status_value_label.configure(style="StatusAbnormal.TLabel")
         else:
             self.status_value_label.configure(style="StatusValue.TLabel")
+        self.judgement_value_label.configure(text=judgement)
+        if judgement == "合格":
+            self.judgement_value_label.configure(style="StatusNormal.TLabel")
+        elif judgement == "不合格":
+            self.judgement_value_label.configure(style="StatusAbnormal.TLabel")
+        else:
+            self.judgement_value_label.configure(style="StatusValue.TLabel")
 
     def set_preview(self, jpeg_bytes: bytes | None) -> None:
         self._preview_bytes = jpeg_bytes
@@ -261,7 +294,10 @@ class MainView:
         tree.delete(*tree.get_children())
         for index, row in enumerate(rows):
             tags = ["odd" if index % 2 else "even"]
-            if str(row.get("status", "")) == "异常":
+            if (
+                str(row.get("status", "")) == "异常"
+                or str(row.get("judgement", "")) == "不合格"
+            ):
                 tags.append("abnormal")
             tree.insert(
                 "",
@@ -273,7 +309,9 @@ class MainView:
                     row.get("height", ""),
                     row.get("color", ""),
                     row.get("status", ""),
-                    row.get("error_message", ""),
+                    row.get("recipe_name", "—"),
+                    row.get("judgement", "未判定"),
+                    row.get("note", ""),
                 ),
                 tags=tuple(tags),
             )
@@ -344,6 +382,9 @@ class MainView:
 
     def on_users_click(self) -> None:
         self._invoke(self.on_users)
+
+    def on_recipes_click(self) -> None:
+        self._invoke(self.on_recipes)
 
     def on_change_password_click(self) -> None:
         self._invoke(self.on_change_password)

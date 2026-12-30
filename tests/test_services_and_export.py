@@ -47,6 +47,9 @@ def test_export_csv_and_bom(tmp_path):
             "color": "无色",
             "status": "正常",
             "error_message": "",
+            "recipe_name": "标准A",
+            "judgement": "合格",
+            "judgement_reason": "",
         },
         {
             "detected_at": "2026-12-28 10:00:01",
@@ -55,23 +58,42 @@ def test_export_csv_and_bom(tmp_path):
             "color": None,
             "status": "异常",
             "error_message": "无法连接算法服务",
+            "recipe_name": "标准A",
+            "judgement": "",
+            "judgement_reason": "",
+        },
+        {
+            "detected_at": "2026-12-28 10:00:02",
+            "batch_no": "B001",
+            "height": 21.0,
+            "color": "淡黄色",
+            "status": "正常",
+            "error_message": "",
+            "recipe_name": "标准A",
+            "judgement": "不合格",
+            "judgement_reason": "高度超出公差（合格范围 19 ~ 21）",
         },
     ]
     path = tmp_path / "out" / "records.csv"
     count = export_csv(rows, path)
-    assert count == 2
+    assert count == 3
     raw = path.read_bytes()
     assert raw.startswith(b"\xef\xbb\xbf")
     text = raw.decode("utf-8-sig")
     lines = text.splitlines()
     assert lines[0] == ",".join(CSV_HEADERS)
-    assert "2026-12-28 10:00:00,B001,15,无色,正常," in lines[1]
-    assert "2026-12-28 10:00:01,B001,—,—,异常,无法连接算法服务" in lines[2]
+    assert lines[1] == "2026-12-28 10:00:00,B001,15,无色,正常,标准A,合格,,"
+    assert lines[2] == "2026-12-28 10:00:01,B001,—,—,异常,标准A,未判定,,无法连接算法服务"
+    assert lines[3].startswith("2026-12-28 10:00:02,B001,21,淡黄色,正常,标准A,不合格,")
+    assert "高度超出公差" in lines[3]
     assert row_to_csv(rows[1]) == [
         "2026-12-28 10:00:01",
         "B001",
         "—",
         "—",
         "异常",
+        "标准A",
+        "未判定",
+        "",
         "无法连接算法服务",
     ]

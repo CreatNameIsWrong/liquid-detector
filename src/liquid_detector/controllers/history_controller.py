@@ -10,7 +10,7 @@ from typing import Any, Callable
 
 from ..models.exporter import export_csv
 from ..models.repository import DetectionRepository
-from ..models.services import format_height, format_text
+from ..models.services import detection_display_row
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +100,7 @@ class HistoryController:
         )
         self.page = page
         self._total_pages = max(1, math.ceil(total / self.page_size))
-        self.view.set_history_rows([self._display_row(row) for row in rows])
+        self.view.set_history_rows([detection_display_row(row) for row in rows])
         self.view.set_history_pagination(page, self._total_pages, total)
 
     def prev_page(self) -> None:
@@ -149,15 +149,3 @@ class HistoryController:
             parent=self.view.window,
         )
         log.info("已导出检测记录 %s 条到 %s", count, path)
-
-    @staticmethod
-    def _display_row(row: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "id": row["id"],
-            "detected_at": format_text(row.get("detected_at")),
-            "batch_no": format_text(row.get("batch_no")),
-            "height": format_height(row.get("height")),
-            "color": format_text(row.get("color")),
-            "status": format_text(row.get("status")),
-            "error_message": row.get("error_message") or "",
-        }

@@ -11,11 +11,13 @@ from typing import Any, Callable
 
 from ..models.config_store import AppSettings, ConfigStore
 from ..models.errors import SettingsError, ValidationError
+from ..models.recipes import RecipeRepository, RecipeService, recipe_to_display
 from ..models.repository import UserRepository
 from ..models.services import UserService, load_role_label
 from ..views.login_view import LoginView
 from ..views.main_view import MainView
 from ..views.password_dialog import PasswordDialog
+from ..views.recipes_dialog import RecipeDialog
 from ..views.settings_dialog import SettingsDialog
 from ..views.users_dialog import UsersDialog
 from .detection_controller import DetectionController
@@ -48,6 +50,7 @@ class AppController:
 
         self.user_repo = UserRepository(conn)
         self.user_service = UserService(self.user_repo)
+        self.recipe_service = RecipeService(RecipeRepository(conn))
 
         self.current_user: dict[str, Any] | None = None
         self.login_view: LoginView | None = None
@@ -112,6 +115,7 @@ class AppController:
         view.window.protocol("WM_DELETE_WINDOW", self._on_main_close)
         view.on_settings = self.open_settings
         view.on_users = self.open_users
+        view.on_recipes = self.open_recipes
         view.on_change_password = self.open_change_password
         view.on_logout = self.logout
 
@@ -120,6 +124,7 @@ class AppController:
             conn=self.conn,
             config_store=self.config_store,
             mock_server=self.mock_server,
+            recipe_service=self.recipe_service,
             on_data_changed=self._on_detection_data_changed,
             now_fn=self._now_fn,
             messagebox_module=self.messagebox,
@@ -131,6 +136,7 @@ class AppController:
             filedialog_module=self.filedialog,
             now_fn=self._now_fn,
         )
+        self._refresh_recipe_choices(view)
         self._apply_settings_to_view()
         view.set_status("就绪")
         view.present()
@@ -248,6 +254,116 @@ class AppController:
         log.info(
             "设置已保存：图像源=%s，算法模式=%s", settings.source_type, settings.algorithm_mode
         )
+
+    # ------------------------------------------------------------------ 配方管理
+    def _refresh_recipe_choices(
+        self, view: MainView | None = None, select_name: str | None = None
+    ) -> None:
+        target = view if view is not None else self.main_view
+        if target is None:
+            return
+        names = [recipe.name for recipe in self.recipe_service.list_recipes()]
+        target.set_recipe_names(names, selected=select_name)
+
+    def _recipe_display_list(self) -> list[dict[str, Any]]:
+        return [recipe_to_display(recipe) for recipe in self.recipe_service.list_recipes()]
+
+    def open_recipes(self) -> None:
+        if self.main_view is None:
+            return
+        if self.detection_controller is not None and self.detection_controller.is_active:
+            return
+        self._close_dialog()
+        dialog = RecipeDialog(
+            self.main_view.window,
+            recipes=self._recipe_display_list(),
+            modal=self.modal_dialogs,
+        )
+        dialog.on_add = lambda: self._recipe_add(dialog)
+        dialog.on_save = lambda: self._recipe_update(dialog)
+        dialog.on_delete = lambda: self._recipe_delete(dialog)
+        self._active_dialog = dialog
+        dialog.present()
+
+    def _recipe_add(self, dialog: RecipeDialog) -> None:
+        form = dialog.get_form()
+        try:
+            recipe = self.recipe_service.create(
+                form["name"],
+                form["qualified_colors"],
+                form["unqualified_colors"],
+                form["target_height"],
+                form["height_tolerance"],
+            )
+        except ValidationError as exc:
+            dialog.show_error(str(exc))
+            return
+        dialog.set_recipes(self._recipe_display_list())
+        dialog.clear_form()
+        self._refresh_recipe_choices()
+        self._info(
+            "新增成功",
+            f"配方“{recipe.name}”已创建。\n请关闭本窗口后，在主界面“配方”下拉框选择使用。",
+            parent=dialog.window,
+        )
+        log.info("新增配方：%s", recipe.name)
+
+    def _recipe_update(self, dialog: RecipeDialog) -> None:
+        recipe_id = dialog.get_selected_id()
+        if recipe_id is None:
+            dialog.show_error("请先在列表中选中要修改的配方。")
+            return
+        old = self.recipe_service.get_by_id(recipe_id)
+        old_name = old.name if old is not None else ""
+        form = dialog.get_form()
+        try:
+            recipe = self.recipe_service.update(
+                recipe_id,
+                form["name"],
+                form["qualified_colors"],
+                form["unqualified_colors"],
+                form["target_height"],
+                form["height_tolerance"],
+            )
+        except ValidationError as exc:
+            dialog.show_error(str(exc))
+            return
+        dialog.set_recipes(self._recipe_display_list(), select_id=recipe.id)
+        dialog.show_error("")
+        if (
+            self.main_view is not None
+            and old_name
+            and self.main_view.get_selected_recipe_name() == old_name
+        ):
+            self._refresh_recipe_choices(self.main_view, select_name=recipe.name)
+        else:
+            self._refresh_recipe_choices()
+        self._info("保存成功", f"配方“{recipe.name}”已更新。", parent=dialog.window)
+        log.info("修改配方：%s", recipe.name)
+
+    def _recipe_delete(self, dialog: RecipeDialog) -> None:
+        recipe_id = dialog.get_selected_id()
+        if recipe_id is None:
+            dialog.show_error("请先在列表中选中要删除的配方。")
+            return
+        recipe = self.recipe_service.get_by_id(recipe_id)
+        name = recipe.name if recipe is not None else ""
+        if not self.messagebox.askyesno(
+            "确认删除",
+            f"确定删除配方“{name}”吗？此操作不可恢复。",
+            parent=dialog.window,
+        ):
+            return
+        try:
+            self.recipe_service.delete(recipe_id)
+        except ValidationError as exc:
+            dialog.show_error(str(exc))
+            return
+        dialog.set_recipes(self._recipe_display_list())
+        dialog.clear_form()
+        self._refresh_recipe_choices()
+        self._info("删除成功", f"配方“{name}”已删除。", parent=dialog.window)
+        log.info("删除配方：%s", name)
 
     # ------------------------------------------------------------------ 账号管理
     def open_users(self) -> None:

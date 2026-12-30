@@ -19,14 +19,15 @@ View（.ui + views/）
         │ 用户事件
         ▼
 Controller（controllers/）
-  AppController：登录、窗口切换、设置/账号/密码对话框、退出
-  DetectionController：会话生命周期、worker 事件消费、主线程写库与刷新
+  AppController：登录、窗口切换、设置/配方/账号/密码对话框、退出
+  DetectionController：会话生命周期、配方判定、worker 事件消费、主线程写库与刷新
   HistoryController：筛选校验、分页查询、CSV 导出
         │ 调用
         ▼
 Model（models/，禁止 import tkinter）
   db.py            连接、schema、种子管理员（admin/123 哈希）
   repository.py    UserRepository / DetectionRepository（全部 SQL）
+  recipes.py       Recipe/RecipeRepository/RecipeService、校验与 evaluate_recipe 判定规则
   security.py      PBKDF2-HMAC-SHA256 加盐哈希 + 常量时间比较
   services.py      UserService、批次号/用户名/密码校验、时间/格式化
   config_store.py  AppSettings + ConfigStore（JSON 原子写入、校验）
@@ -38,7 +39,7 @@ Model（models/，禁止 import tkinter）
   exporter.py      CSV 导出（UTF-8 BOM）
 ```
 
-每个 View 对应独立 `.ui` + Python 类：`login_view`/`login.ui`、`main_view`/`main.ui`、`settings_dialog`/`settings.ui`、`users_dialog`/`users.ui`、`password_dialog`/`password.ui`。
+每个 View 对应独立 `.ui` + Python 类：`login_view`/`login.ui`、`main_view`/`main.ui`、`settings_dialog`/`settings.ui`、`recipes_dialog`/`recipes.ui`、`users_dialog`/`users.ui`、`password_dialog`/`password.ui`。
 
 ## 3. 数据库设计（SQLite）
 
@@ -64,18 +65,35 @@ Model（models/，禁止 import tkinter）
 | color | TEXT NULL | 算法返回的颜色名；失败为 NULL |
 | status | TEXT NOT NULL CHECK(status IN ('正常','异常')) | 失败记录也记“异常”，原因在 error_message |
 | error_message | TEXT NOT NULL DEFAULT '' | 失败原因/错误详情 |
+| recipe_name | TEXT NOT NULL DEFAULT '' | 判定时使用的配方名称快照；未选配方为空 |
+| judgement | TEXT NOT NULL DEFAULT '' | `合格` / `不合格` / 空（未判定）；失败记录为空 |
+| judgement_reason | TEXT NOT NULL DEFAULT '' | 不合格原因（如算法状态异常、颜色不合格、高度超出公差） |
 
 索引：`detected_at DESC`、`batch_no`、`status`、`color`。保留 6 个日历月：启动时和每次写入后 `DELETE WHERE detected_at < cutoff`（`subtract_months` 处理月末/闰年）。
+
+### recipes
+| 列 | 类型/约束 | 说明 |
+|---|---|---|
+| id | INTEGER PK AUTOINCREMENT | |
+| name | TEXT NOT NULL UNIQUE COLLATE NOCASE | 配方名称，1–40 字符，忽略大小写唯一 |
+| qualified_colors | TEXT NOT NULL DEFAULT '[]' | JSON 字符串数组：合格颜色清单（至少 1 个） |
+| unqualified_colors | TEXT NOT NULL DEFAULT '[]' | JSON 字符串数组：不合格颜色清单（可为空；不得与合格清单重叠） |
+| target_height | REAL NOT NULL | 目标高度（非负） |
+| height_tolerance | REAL NOT NULL | 高度公差 ±（非负且 ≤ 目标高度） |
+| created_at / updated_at | TEXT NOT NULL | 本地 ISO 时间 |
+
+数据库 schema v2：`init_db` 幂等建表；旧 v1 的 `detections` 表自动 `ALTER TABLE` 补齐 `recipe_name/judgement/judgement_reason` 三列，原记录保留；`recipes` 表由 DDL 自动创建。
 
 ## 4. 界面地图
 
 | 界面 | `.ui` | 关键内容 |
 |---|---|---|
 | 登录窗口 | `login.ui` | 标题/副标题、用户名、密码、错误提示、登录/退出、初始账号提示、版本 |
-| 主窗口 | `main.ui` | 深色顶栏（标题、当前用户、修改密码/账号管理/设置/退出登录）；Notebook 两个页签；底部状态栏 |
-| 检测页 | `main.ui` → `detection_tab` | 批次号输入（必填）、开始检测、停止检测、运行摘要；左侧原始图像预览；右侧阶段条与高度/颜色/状态；下方“最近 20 条检测记录”表格（4 行可视 + 垂直滚动，最多 20 条） |
-| 历史记录页 | `main.ui` → `history_tab` | 开始/结束日期、批次号、颜色、状态下拉，查询/重置/导出 CSV；历史表格（时间、批次号、高度、颜色、状态、错误信息）；上下页与页码/总数 |
+| 主窗口 | `main.ui` | 深色顶栏（标题、当前用户、修改密码/账号管理/配方管理/设置/退出登录）；Notebook 两个页签；底部状态栏 |
+| 检测页 | `main.ui` → `detection_tab` | 批次号输入（必填）、配方下拉框（不使用配方/已建配方，检测中禁用）、开始检测、停止检测、运行摘要；左侧原始图像预览；右侧阶段条与高度/颜色/状态/判定；下方“最近 20 条检测记录”表格（4 行可视 + 垂直滚动，最多 20 条，含配方/判定/说明列） |
+| 历史记录页 | `main.ui` → `history_tab` | 开始/结束日期、批次号、颜色、状态下拉，查询/重置/导出 CSV；历史表格（时间、批次号、高度、颜色、状态、配方、判定、说明/错误）；上下页与页码/总数 |
 | 设置对话框 | `settings.ui` | 图像源类型（模拟工业相机/本地文件夹）、文件夹选择、算法模式（内置模拟服务/远程 HTTP 服务）、服务地址、API Key、超时说明 |
+| 配方管理对话框 | `recipes.ui` | 配方列表（名称/合格颜色/不合格颜色/目标高度/高度公差）；配方名称、合格颜色（每行一个）、不合格颜色（每行一个）、目标高度、公差 ± 表单；新增/保存修改/删除/清空/关闭 |
 | 账号管理对话框 | `users.ui` | 账号列表（用户名/角色/创建时间）、新增账号（用户名/密码/角色）、重置所选账号密码、删除所选账号、关闭 |
 | 修改密码对话框 | `password.ui` | 当前密码、新密码、确认新密码、保存/取消 |
 
@@ -104,7 +122,7 @@ Tk 主线程                      worker 线程（DetectionSession）
     view.window.after(30, _poll) 主线程消费事件：
       - 更新预览/阶段/结果/按钮状态
       - 写 SQLite（含失败记录）、清理过期、刷新最近/历史
-- 有效结果（含状态“异常”）立即调用 session.resume() 自动进入下一轮，检测循环内不弹任何对话框；状态异常在结果标签/阶段条标红，状态栏显示最近一次结果摘要
+- 开始检测时读取主界面所选配方（名称查找 Recipe 快照）；未选配方则不判定。有效结果由 `evaluate_recipe()` 计算判定与原因：算法状态正常 + 颜色在合格清单（且不在不合格清单）+ 高度在目标±公差内 => 合格，否则不合格；结果立即在界面显示“判定”，并把配方名/判定/原因写入 detections；随后立即 session.resume() 自动进入下一轮，检测循环内不弹任何对话框；状态异常或不合格在结果标签/表格行标红
       - 停止/失败/结束：view.set_busy(False)，开始按钮恢复
 ```
 

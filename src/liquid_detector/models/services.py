@@ -84,6 +84,28 @@ def format_text(value: Any) -> str:
     return text if text.strip() else "—"
 
 
+def detection_display_row(row: dict[str, Any]) -> dict[str, Any]:
+    """把 detections 行转为两个表格所需的展示用字段。"""
+    raw_recipe = str(row.get("recipe_name") or "").strip()
+    raw_judgement = str(row.get("judgement") or "").strip()
+    judgement = raw_judgement if raw_judgement in ("合格", "不合格") else "未判定"
+    error = str(row.get("error_message") or "").strip()
+    reason = str(row.get("judgement_reason") or "").strip()
+    return {
+        "id": row["id"],
+        "detected_at": format_text(row.get("detected_at")),
+        "batch_no": format_text(row.get("batch_no")),
+        "height": format_height(row.get("height")),
+        "color": format_text(row.get("color")),
+        "status": format_text(row.get("status")),
+        "recipe_name": raw_recipe if raw_recipe else "—",
+        "judgement": judgement,
+        "note": error or reason,
+        "error_message": error,
+        "judgement_reason": reason,
+    }
+
+
 class UserService:
     def __init__(self, repo: UserRepository):
         self.repo = repo
